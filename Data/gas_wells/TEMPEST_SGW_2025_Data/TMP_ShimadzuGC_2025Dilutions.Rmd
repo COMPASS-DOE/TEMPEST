@@ -25,7 +25,7 @@ user <- "Brenden Blakley"
 GHG_files <- c("Raw Data/20261106_TMP_SGW_2025_Dilutions.txt")
 
 #Metadata file path
-Metadata_path = "Metadata/"
+Metadata_path = list.files(path = "Metadata", pattern = "\\.csv$", full.names = TRUE)
 
 
 # Define the file path for QAQC log file - NO Need to change just check year
@@ -34,7 +34,7 @@ check_log_path <- "GC_Check_QAQC_Log.csv"
 
 
 # Define final path for data be sure to change year and month and run number
-final_path <- "Processed Data/TMP2025_April.csv"
+final_path <- "Processed Data/TMP2025_Dilutions.csv"
 
 ##Standard Type ("Actual" or "Half")
  #LTREB, SMARTX, and GENX PW Samples use "Half", others should use "Actual"
@@ -153,7 +153,9 @@ N2O_10K <- 0
 ##Read in metadata and create similar sample IDs for matching to samples 
 ```{r pull in metadata for later, include=FALSE}
 
-Raw_Metadata <- read.csv(Metadata_path)
+Raw_Metadata_List <- map(Metadata_path, read.csv)
+
+Raw_Metadata <- bind_rows(Raw_Metadata_List)
 
 Clean_Metadata <- Raw_Metadata %>%
   dplyr::select(-Machine,
@@ -162,11 +164,11 @@ Clean_Metadata <- Raw_Metadata %>%
                 -Dilution_Factor,
                 -STD_Conc,
                 -CO2_Area,
-                -CH4_Area) %>% 
+                -CH4_Area) %>%
   filter(Sample_Type == "Unknown") %>%
-  mutate(Sample_Name = paste(Sample_Year, Sample_Month, Sample_ID, sep = "_")) %>%
+  mutate(Sample_Name = paste(Sample_Month, Sample_ID, sep = "_")) %>%
   select(-Sample_ID)
-  
+
 
 
 ```
@@ -1393,6 +1395,16 @@ N2O_samples
 
 ```
 
+# Calculate Dilutions
+```{r}
+Samples_D <- Samples %>% mutate(CH4_Conc_ppm = ifelse(Sample_ID %ilike% "13|34|55", CH4_Conc_ppm, CH4_Conc_ppm * 5),
+                              CO2_Conc_ppm = ifelse(Sample_ID %ilike% "13|34|55", CO2_Conc_ppm, CO2_Conc_ppm * 5),
+                              N2O_Conc_ppm = ifelse(Sample_ID %ilike% "13|34|55", N2O_Conc_ppm, N2O_Conc_ppm * 5))
+
+Samples <- Samples_D
+```
+
+
 
 # Calculate gas in water - CH4
 ```{r, echo=FALSE}
@@ -1527,9 +1539,8 @@ if (all_present) {
 }
 
 
-
 #merge metadata with sample run data
-merged_data <- Clean_Metadata %>% rename(Sample_ID = Sample_Name) %>% left_join(Samples, by = join_by(Sample_ID))
+merged_data <- Clean_Metadata %>% rename(Sample_ID = Sample_Name) %>% right_join(Samples, by = join_by(Sample_ID))
 
 #might want to include a flag or something to see that all the samples are included?
 
