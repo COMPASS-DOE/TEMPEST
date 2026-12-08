@@ -28,23 +28,13 @@ Leaf litter reflects forest ecosystem productivity, species diversity and abunda
 
 **Sorting and Archiving Notes by year:**
 
-A.	2018-2020
-    a.	Sorted to Species Level (ACRU, LITU, FAGR, all other leaves)
-    b.	Archived pooled samples per plot per collection date in paper bags for all six (6) sorting categories
-    c.	Transferred archived pooled samples into 20 mL scint vials
-B.	2021-2022
-    a.	Sorted to Bulk Level (all leaves combined, including the focal species); except collection date 27 Jan 2022, all plots, and 10 Jun 2022, FW plot
-    b.	Archived a 20mL scint vial of consolidated sample for each of our three focal species from the October collections, and the 2022 “sorted to species” Jan and Jun
-    c.	Discarded un-archived samples after weighing, including reproductive and woody debris
-C.	2023-present
-    a.	Sorted to Species Level (ACRU, LITU, FAGR, all other leaves)
-    b.	Archived leaf samples by species per day, plot and trap in 20 mL scint vials
-    c.	Discarded un-archived samples after weighing, including reproductive and woody debris
-D.	2026
-    a.	It was decided to NOT archive leaves from the March and April collections for the following reasons:
-        i.	Mostly beech leaves of little mass (< 0.5g)
-        ii.	Likely that any leaves during this time were last season's growth
-        iii.	If last season’s growth, we already have enough sample archived for the chemical analyses we desire
+2018-2020: Sorted to Species Level (ACRU, LITU, FAGR, all other leaves); Archived pooled samples per plot per collection date in paper bags for all six (6) sorting categories; Transferred archived pooled samples into 20 mL scint vials
+
+2021-2022: Sorted to Bulk Level (all leaves combined, including the focal species); except collection date 27 Jan 2022, all plots, and 10 Jun 2022, FW plot; Archived a 20mL scint vial of consolidated sample for each of our three focal species from the October collections, and the 2022 “sorted to species” Jan and Jun; Discarded un-archived samples after weighing, including reproductive and woody debris
+
+2023-present: Sorted to Species Level (ACRU, LITU, FAGR, all other leaves); Archived leaf samples by species per day, plot and trap in 20 mL scint vials; Discarded un-archived samples after weighing, including reproductive and woody debris
+
+2026: It was decided to NOT archive leaves from the March and April collections for the following reasons: 1) Mostly beech leaves of little mass (< 0.5g); 2) likely that any leaves during this time were last season's growth; 3) if last season’s growth, we already have enough sample archived for the chemical analyses we desire
 
 **Data Summary:**
 
