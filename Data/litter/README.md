@@ -48,12 +48,12 @@ Leaf litter reflects forest ecosystem productivity, species diversity and abunda
 
 ![](https://github.com/COMPASS-DOE/TEMPEST/blob/master/Data/litter/Figure1.png)
 
-*Figure 1:* Litterfall  by species over time showing strong seasonal pulses and variability between species and across years. Tulip (LITU) and Other Species (Spp) contribute the most to leaf litter productivity.
+**Figure 1:** Litterfall  by species over time showing strong seasonal pulses and variability between species and across years. Tulip (LITU) and Other Species (Spp) contribute the most to leaf litter productivity.
 
 
 ![](https://github.com/COMPASS-DOE/TEMPEST/blob/master/Data/litter/Figure2.png)
 
-*Figure 2:* Species contributions to annual litterfall in each experimental plot over time. Litter production varies across years but is consistent across plots suggesting these trends are driven by differences in interannual environmental conditions like climate or weather. 
+**Figure 2:**Species contributions to annual litterfall in each experimental plot over time. Litter production varies across years but is consistent across plots suggesting these trends are driven by differences in interannual environmental conditions like climate or weather. 
 
 
 ![](https://github.com/COMPASS-DOE/TEMPEST/blob/master/Data/litter/Figure3.png)
