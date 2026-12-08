@@ -1,5 +1,77 @@
 # README
+## TEMPEST Litter
 
-Note that the fresh "H" trap was relocated on 2021-03-09. 
+**Project: COMPASS - TEMPEST**
 
-All this traps's data BEFORE this date should have location=1, and after, location=2.
+**Data Type: Litter analysis**
+
+**Sampling Type: Litter traps**
+
+**Sampling Locations: TEMPEST Experimental Plots**
+
+Leaf litter reflects forest ecosystem productivity, species diversity and abundance, and climate responses. TEMPEST is interested in three dominant species found in the mid-Atlantic region: Red maple (Acer rubrum, ACRU), Tulip poplar (Liriodendron tulipifera, LITU), and American beech (Fagus grandifolia, FAGR).
+
+**Data Description:** Litter collected in traps located in the TEMPEST experimental plots. Litter is periodically collected, dried, sorted by leaves (ACRU, FAGR, LITU, all other leaves), woody debris and reproductive, and weighed for dry biomass. Leaves are then crushed and archived for chemical and nutrient analysis. Reproductive and woody debris are discarded. See Protocol for more details.
+
+**Methodology:**
+
+  •	Twelve litter traps are deployed randomly in each of the three 40 m x 50 m TEMPEST plots for a total of 36 traps
+  
+  •	Each trap has a 0.5 m2 collection surface suspended 70 cm above the ground
+  
+  •	Leaf litter is collected, dried and sorted to quantify biomass and related properties
+  
+  •	Frequency of collection varies depending on the time of year with more frequent collection occurring once leaf fall commences
+
+![](C:\Users\stearnsa\Github\COMPASS-DOE\TEMPEST\Data\litter\Picture1.png)
+
+
+**Sorting and Archiving Notes by year:**
+
+A.	2018-2020
+    a.	Sorted to Species Level (ACRU, LITU, FAGR, all other leaves)
+    b.	Archived pooled samples per plot per collection date in paper bags for all six (6) sorting categories
+    c.	Transferred archived pooled samples into 20 mL scint vials
+B.	2021-2022
+    a.	Sorted to Bulk Level (all leaves combined, including the focal species); except collection date 27 Jan 2022, all plots, and 10 Jun 2022, FW plot
+    b.	Archived a 20mL scint vial of consolidated sample for each of our three focal species from the October collections, and the 2022 “sorted to species” Jan and Jun
+    c.	Discarded un-archived samples after weighing, including reproductive and woody debris
+C.	2023-present
+    a.	Sorted to Species Level (ACRU, LITU, FAGR, all other leaves)
+    b.	Archived leaf samples by species per day, plot and trap in 20 mL scint vials
+    c.	Discarded un-archived samples after weighing, including reproductive and woody debris
+D.	2026
+    a.	It was decided to NOT archive leaves from the March and April collections for the following reasons:
+        i.	Mostly beech leaves of little mass (< 0.5g)
+        ii.	Likely that any leaves during this time were last season's growth
+        iii.	If last season’s growth, we already have enough sample archived for the chemical analyses we desire
+
+**Data Summary:**
+
+
+![*Figure 1:* Litterfall  by species over time showing strong seasonal pulses and variability between species and across years. Tulip (LITU) and Other Species (Spp) contribute the most to leaf litter productivity.
+](C:\Users\stearnsa\Github\COMPASS-DOE\TEMPEST\Data\litter\Figure1.png)
+
+
+
+
+![*Figure 2:* Species contributions to annual litterfall in each experimental plot over time. Litter production varies across years but is consistent across plots suggesting these trends are driven by differences in interannual environmental conditions like climate or weather. 
+](C:\Users\stearnsa\Github\COMPASS-DOE\TEMPEST\Data\litter\Figure2.png)
+
+
+
+
+![*Figure 3:* Cumulative litterfall by plot and year. The control plot exhibits the highest overall leaf litter production, while the saltwater plot is consistently the least productive of the three plots. All plots show high interannual variability.
+](C:\Users\stearnsa\Github\COMPASS-DOE\TEMPEST\Data\litter\Figure3.png)
+
+
+
+
+
+**Data Files Available:**
+
+“TEMPEST litter data - Grid Locations.csv” – locations of litter traps within each experimental plot
+
+“TEMPEST litter data - Masses.csv” – litter data thru 8/2026
+
+**Data contacts:** Ben Bond-Lamberty (BondLamberty@pnnl.gov) or Alice Stearns (stearnsa@si.edu)
