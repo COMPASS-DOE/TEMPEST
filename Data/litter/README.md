@@ -53,7 +53,7 @@ Leaf litter reflects forest ecosystem productivity, species diversity and abunda
 
 ![](https://github.com/COMPASS-DOE/TEMPEST/blob/master/Data/litter/Figure2.png)
 
-**Figure 2:**Species contributions to annual litterfall in each experimental plot over time. Litter production varies across years but is consistent across plots suggesting these trends are driven by differences in interannual environmental conditions like climate or weather. 
+**Figure 2:** Species contributions to annual litterfall in each experimental plot over time. Litter production varies across years but is consistent across plots suggesting these trends are driven by differences in interannual environmental conditions like climate or weather. 
 
 
 ![](https://github.com/COMPASS-DOE/TEMPEST/blob/master/Data/litter/Figure3.png)
