@@ -37,10 +37,10 @@ check_log_path <- "GC_Check_QAQC_Log.csv"
 final_path <- "Processed Data/TMP2025_April.csv"
 
 ##Standard Type ("Actual" or "Half")
- #LTREB, SMARTX, and GENX PW Samples use "Half", others should use "Actual"
+#LTREB, SMARTX, and GENX PW Samples use "Half", others should use "Actual"
 Standard_Type <- "Actual"
 
-#Did Some Samples require manual area retrieval? 
+#Did Some Samples require manual area retrieval?
 ##List Samples and their areas for each analyte ("CH4", "CO2", or "N2O")
 Manual_Areas <- data.frame(
   Sample = c("NA"),
@@ -51,7 +51,7 @@ Manual_Areas <- data.frame(
 #Gas in Water Calculations
 #Are All Samples Gas in Water? ("YES" or "NO")
 GIW <- "NO"
-#Are some samples Gas in Water? 
+#Are some samples Gas in Water?
 ##List Sample IDs
 GIW_Samples <- c()
 
@@ -72,9 +72,10 @@ cat(run_notes)
 
 ##Set Up
 
-```{r setup, include=FALSE}
+```{r, include=FALSE}
 
-if (!require("pacman")) install.packages("pacman")
+if (!require("pacman"))
+  install.packages("pacman")
 pacman::p_load(
   dplyr,
   purrr,
@@ -85,13 +86,11 @@ pacman::p_load(
   here,
   data.table,
   tidyverse,
-  lubridate)
+  lubridate
+)
 
 #add figure alignment for pdf output
-knitr::opts_chunk$set(
-  fig.align = 'left',
-  echo = FALSE
-)
+knitr::opts_chunk$set(fig.align = 'left', echo = FALSE)
 
 ##Low & High Standard Curve Cutoffs
 low_std_crv_cutoff_ch4 <- 100
@@ -109,13 +108,14 @@ CTK <- 273.15
 ##Check Standard Concentration
 chks_flag = 60
 blks_flag = 60
-if(Standard_Type == "Actual"){
-level_ch4 <- 500 #ppm
-level_co2 <- 25000 #ppm
-level_n2o <- 250} else {
-level_ch4 <- 1000 #ppm
-level_co2 <- 50000 #ppm
-level_n2o <- 500 #ppm
+if (Standard_Type == "Actual") {
+  level_ch4 <- 500 #ppm
+  level_co2 <- 25000 #ppm
+  level_n2o <- 250
+} else {
+  level_ch4 <- 1000 #ppm
+  level_co2 <- 50000 #ppm
+  level_n2o <- 500 #ppm
 }
 
 ##CH4 Retention Time Cutoffs
@@ -156,26 +156,27 @@ N2O_10K <- 0
 Raw_Metadata <- read.csv(Metadata_path)
 
 Clean_Metadata <- Raw_Metadata %>%
-  dplyr::select(-Machine,
-                -User,
-                -Run_Date,
-                -Dilution_Factor,
-                -STD_Conc,
-                -CO2_Area,
-                -CH4_Area) %>% 
+  dplyr::select(-Machine,-User,-Run_Date,-Dilution_Factor,-STD_Conc,-CO2_Area,-CH4_Area) %>%
   filter(Sample_Type == "Unknown") %>%
   mutate(Sample_Name = paste(Sample_Year, Sample_Month, Sample_ID, sep = "_")) %>%
   select(-Sample_ID)
-  
 
 
 ```
 
 ##Read In Data Files
-```{r}
+```{r, echo = FALSE}
 
 #Read in Nov Data
-raw_list <- map(GHG_files, read.delim, header = FALSE, row.names = NULL, sep = ",", quote = "", col.names = paste0("V", 1:21))
+raw_list <- map(
+  GHG_files,
+  read.delim,
+  header = FALSE,
+  row.names = NULL,
+  sep = ",",
+  quote = "",
+  col.names = paste0("V", 1:21)
+)
 
 
 # Combining Files
@@ -185,107 +186,229 @@ DataFile <- bind_rows(raw_list)
 ```
 
 #Get Location of Each Sample in Main Data Frame
-```{r}
-Numbers <- c(which(DataFile$V1 == "[Header]"), (length(DataFile$V1)+1))
+```{r, echo = FALSE}
+Numbers <- c(which(DataFile$V1 == "[Header]"), (length(DataFile$V1) + 1))
 ```
 
 #Turn Each Sample into it's own Data Frame
-```{r}
-n_dfs <- (length(Numbers)-1)
+```{r, echo = FALSE}
+n_dfs <- (length(Numbers) - 1)
 
 df_list <- replicate(n_dfs, data.frame(), simplify = FALSE)
 
-for(i in 1:n_dfs) {
-  df_loop1 <- as.data.frame(DataFile[(Numbers[i]):(Numbers[i+1] - 1),])
+for (i in 1:n_dfs) {
+  df_loop1 <- as.data.frame(DataFile[(Numbers[i]):(Numbers[i + 1] - 1), ])
   df_list[[i]] <- df_loop1
 }
 ```
 
 
 #Get Only Area Tables and Retrieve Info
-```{r}
+```{r,echo = FALSE}
 
-Sample_Data <- data.frame(Sample_Name = c(NA), Area1 = c(NA), RTime1 = c(NA), Area2 = c(NA), RTime2 = c(NA), Area3 = c(NA), RTime3 = c(NA), NumPeakFID = c(NA), NumPeakECD = c(NA), Run_Date = c(as.Date(NA)))
+Sample_Data <- data.frame(
+  Sample_Name = c(NA),
+  Area1 = c(NA),
+  RTime1 = c(NA),
+  Area2 = c(NA),
+  RTime2 = c(NA),
+  Area3 = c(NA),
+  RTime3 = c(NA),
+  NumPeakFID = c(NA),
+  NumPeakECD = c(NA),
+  Run_Date = c(as.Date(NA)),
+  Batch = c(NA),
+  J_num = c(NA)
+)
 
-for(j in 1:(length(Numbers)-1)) {
-  
-#FID
+for (j in 1:(length(Numbers) - 1)) {
+  #FID
   df_loop2 <- df_list[[j]] #get only 1 sameple
   peak_start <- which(df_loop2$V1 == "[Peak Table(Ch1)]") #find where peak data starts
   peak_end <- which(df_loop2$V1 == "[Peak Table(Ch2)]") #find where peak data ends
-  sample <- df_loop2[which(df_loop2$V1 == "Sample Name"),]$V2 #get sample name
-  df_peaks <- df_loop2[peak_start:(peak_end-1),] #subset data to get only peak info
-  num_peaks <- df_peaks[which(df_peaks$V1 == "# of Peaks"),]$V2 #get number of found peaks (should be 2, possibly 1 if blank/low)
+  sample <- df_loop2[which(df_loop2$V1 == "Sample Name"), ]$V2 #get sample name
+  df_peaks <- df_loop2[peak_start:(peak_end - 1), ] #subset data to get only peak info
+  num_peaks <- df_peaks[which(df_peaks$V1 == "# of Peaks"), ]$V2 #get number of found peaks (should be 2, possibly 1 if blank/low)
   table_start <- which(df_peaks$V1 == "Peak#") #find where table headers start
-  area_col <- which(df_peaks[table_start,] == "Area") #get column of area
-  rtime_col <- which(df_peaks[table_start,] == "R.Time") #get column of retention time
-  if(num_peaks == 0) {peak1_area <- NA #get peak 1 info if present (should be CH4)
-                      peak1_rtime <- NA} else { 
-         peak1_area <- df_peaks[which(df_peaks$V1 == 1), area_col]
-         peak1_rtime <- df_peaks[which(df_peaks$V1 == 1), rtime_col]}
-  if(num_peaks <= 1) {peak2_area <- NA #get peak 2 info if present (should be CO2)
-                      peak2_rtime <- NA} else { 
-         peak2_area <- df_peaks[which(df_peaks$V1 == 2), area_col]
-         peak2_rtime <- df_peaks[which(df_peaks$V1 == 2), rtime_col]}
+  area_col <- which(df_peaks[table_start, ] == "Area") #get column of area
+  rtime_col <- which(df_peaks[table_start, ] == "R.Time") #get column of retention time
+  CH4_row <- which(
+    suppressWarnings(as.numeric(df_peaks[, rtime_col])) > CH4_Low &
+      suppressWarnings(as.numeric(df_peaks[, rtime_col])) < CH4_High &
+      df_peaks$V1 != "# of Peaks"
+  )
+  CO2_row <- which(
+    suppressWarnings(as.numeric(df_peaks[, rtime_col])) > CO2_Low &
+      suppressWarnings(as.numeric(df_peaks[, rtime_col])) < CO2_High &
+      df_peaks$V1 != "# of Peaks"
+  )
+  if (num_peaks == 0) {
+    peak1_area <- NA #get peak 1 info if present (should be CH4)
+    peak1_rtime <- NA
+  } else {
+    if (length(CH4_row) != 1) {
+      peak1_area <- df_peaks[which(df_peaks$V1 == 1), area_col]
+      peak1_rtime <- df_peaks[which(df_peaks$V1 == 1), rtime_col]
+    } else
+    {
+      peak1_area <- df_peaks[CH4_row, area_col]
+      peak1_rtime <- df_peaks[CH4_row, rtime_col]
+    }
+  }
+  if (num_peaks == 0) {
+    peak2_area <- NA #get peak 2 info if present (should be CO2)
+    peak2_rtime <- NA
+  } else {
+    if (length(CO2_row) != 1) {
+      peak2_area <- df_peaks[which(df_peaks$V1 == 2), area_col]
+      peak2_rtime <- df_peaks[which(df_peaks$V1 == 2), rtime_col]
+    } else
+    {
+      peak2_area <- df_peaks[CO2_row, area_col]
+      peak2_rtime <- df_peaks[CO2_row, rtime_col]
+    }
+  }
   
-#ECD
+  #ECD
   ECD_peak_start <- which(df_loop2$V1 == "[Peak Table(Ch2)]") #Find ECD Peak Data start
   ECD_peak_end <- nrow(df_loop2) #get peak data end
-  df_ecd_peaks <- df_loop2[ECD_peak_start:ECD_peak_end,] #get only ecd peak info
-  ecd_num_peaks <- df_ecd_peaks[which(df_ecd_peaks$V1 == "# of Peaks"),]$V2  #get number of found peaks (should be 1, possibly 0 if blank)
+  df_ecd_peaks <- df_loop2[ECD_peak_start:ECD_peak_end, ] #get only ecd peak info
+  ecd_num_peaks <- df_ecd_peaks[which(df_ecd_peaks$V1 == "# of Peaks"), ]$V2  #get number of found peaks (should be 1, possibly 0 if blank)
   ecd_table_start <- which(df_ecd_peaks$V1 == "Peak#") #find ecd table headers
-  ecd_area_col <- which(df_ecd_peaks[ecd_table_start,] == "Area") #get column of area
-  ecd_rtime_col <- which(df_ecd_peaks[ecd_table_start,] == "R.Time") #get column of retention time
-  if(ecd_num_peaks == 0) {peak3_area <- NA #get peak info if present
-                         peak3_rtime <- NA } else {
-                           peak3_area <-df_ecd_peaks[which(df_ecd_peaks$V1 == 1), ecd_area_col]
-                           peak3_rtime <- df_ecd_peaks[which(df_ecd_peaks$V1 == 1), ecd_rtime_col]}
+  ecd_area_col <- which(df_ecd_peaks[ecd_table_start, ] == "Area") #get column of area
+  ecd_rtime_col <- which(df_ecd_peaks[ecd_table_start, ] == "R.Time") #get column of retention time
+  N2O_row <- which(
+    suppressWarnings(as.numeric(df_ecd_peaks[, ecd_rtime_col])) > N2O_Low &
+      suppressWarnings(as.numeric(df_ecd_peaks[, ecd_rtime_col])) < N2O_High &
+      df_ecd_peaks$V1 != "# of Peaks"
+  )
+  if (ecd_num_peaks == 0) {
+    peak3_area <- NA #get peak info if present
+    peak3_rtime <- NA
+  } else {
+    if (length(N2O_row) != 1) {
+      peak3_area <- df_ecd_peaks[which(df_ecd_peaks$V1 == 1), ecd_area_col]
+      peak3_rtime <- df_ecd_peaks[which(df_ecd_peaks$V1 == 1), ecd_rtime_col]
+    } else
+    {
+      peak3_area <- df_ecd_peaks[N2O_row, ecd_area_col]
+      peak3_rtime <- df_ecd_peaks[N2O_row, ecd_rtime_col]
+      
+    }
+  }
   
-   sample_run_date <- as.Date(df_loop2$V2[which(df_loop2$V1 == "Acquired")[1]], format = "%m/%d/%Y %H:%M") #get the date sample was ran
-##Assign Values
-  Sample_Data[j,]$Sample_Name <- sample
-  Sample_Data[j,]$Area1 <- peak1_area
-  Sample_Data[j,]$RTime1 <- peak1_rtime
-  Sample_Data[j,]$Area2 <- peak2_area
-  Sample_Data[j,]$RTime2 <- peak2_rtime
-  Sample_Data[j,]$Area3 <- peak3_area
-  Sample_Data[j,]$RTime3 <- peak3_rtime
-  Sample_Data[j,]$NumPeakFID <- num_peaks
-  Sample_Data[j,]$NumPeakECD <- ecd_num_peaks
-  Sample_Data[j,]$Run_Date <- sample_run_date
+  sample_run_date <- as.Date(df_loop2$V2[which(df_loop2$V1 == "Acquired")[1]], format = "%m/%d/%Y %H:%M") #get the date sample was ran
+  sample_batch <- df_loop2$V2[which(df_loop2$V1 == "Batch File")[1]]
+  ##Assign Values
+  Sample_Data[j, ]$J_num <- j
+  Sample_Data[j, ]$Sample_Name <- sample
+  Sample_Data[j, ]$Area1 <- peak1_area
+  Sample_Data[j, ]$RTime1 <- peak1_rtime
+  Sample_Data[j, ]$Area2 <- peak2_area
+  Sample_Data[j, ]$RTime2 <- peak2_rtime
+  Sample_Data[j, ]$Area3 <- peak3_area
+  Sample_Data[j, ]$RTime3 <- peak3_rtime
+  Sample_Data[j, ]$NumPeakFID <- num_peaks
+  Sample_Data[j, ]$NumPeakECD <- ecd_num_peaks
+  Sample_Data[j, ]$Batch <- sample_batch
+  if (j == 1) {
+    Sample_Data$Run_Date[j] <- sample_run_date
+  } else if (isTRUE(Sample_Data$Batch[j] == Sample_Data$Batch[j - 1])) {
+    Sample_Data$Run_Date[j] <- Sample_Data$Run_Date[j - 1]
+  } else {
+    Sample_Data$Run_Date[j] <- sample_run_date
+  }
 }
+
 
 ```
 
 
 ##QAQC Peak Count and Retention Time
-```{r}
+```{r,echo = FALSE}
 #Flag which samples have the wrong amount of peaks FID should have 2, ECD 1
-PeakFlags <- Sample_Data %>% mutate(FID_Peak_Flag = ifelse(NumPeakFID == 0, "Incorrect - No Peaks", ifelse(NumPeakFID == 1, "Incorrect - One Peak", ifelse(NumPeakFID == 2, "Correct", "Incorrect - Too Many Peaks")))) %>% mutate(ECD_Peak_Flag = ifelse(NumPeakECD == 0, "Incorrect - No Peaks", ifelse(NumPeakECD == 1, "Correct", "Incorrect - Too Many Peaks")))
+PeakFlags <- Sample_Data %>% mutate(FID_Peak_Flag = ifelse(
+  NumPeakFID == 0,
+  "Incorrect - No Peaks",
+  ifelse(
+    NumPeakFID == 1,
+    "Incorrect - One Peak",
+    ifelse(NumPeakFID == 2, "Correct", "Incorrect - Too Many Peaks")
+  )
+)) %>% mutate(ECD_Peak_Flag = ifelse(
+  NumPeakECD == 0,
+  "Incorrect - No Peaks",
+  ifelse(NumPeakECD == 1, "Correct", "Incorrect - Too Many Peaks")
+))
 
 #Flag any retention times that are out of range for compound
-RTimeFlags <- PeakFlags %>% mutate(CH4_RTime_Flag = ifelse(RTime1 >= CH4_Low & RTime1 <= CH4_High, "Correct - CH4 RTime", "Incorrect - Wrong RTime")) %>% mutate(CO2_RTime_Flag = ifelse(RTime2 >= CO2_Low & RTime2 <= CO2_High, "Correct - CO2 RTime", "Incorrect - Wrong RTime")) %>% mutate(N2O_RTime_Flag = ifelse(RTime3 >= N2O_Low & RTime3 <= N2O_High, "Correct - N2O RTime", "Incorrect - Wrong RTime" ))
+RTimeFlags <- PeakFlags %>% mutate(
+  CH4_RTime_Flag = ifelse(
+    RTime1 >= CH4_Low &
+      RTime1 <= CH4_High,
+    "Correct - CH4 RTime",
+    "Incorrect - Wrong RTime"
+  )
+) %>% mutate(
+  CO2_RTime_Flag = ifelse(
+    RTime2 >= CO2_Low &
+      RTime2 <= CO2_High,
+    "Correct - CO2 RTime",
+    "Incorrect - Wrong RTime"
+  )
+) %>% mutate(
+  N2O_RTime_Flag = ifelse(
+    RTime3 >= N2O_Low &
+      RTime3 <= N2O_High,
+    "Correct - N2O RTime",
+    "Incorrect - Wrong RTime"
+  )
+)
 
 #Display Flags
-paste0("If there are too many peaks there is likely a problem with the sample or run and the chromatogram should be checked, if there are too few they may be low/blanks, verify that concentration is low or get area manually")
-Flagged_FID_Peaks <- ifelse(RTimeFlags$FID_Peak_Flag %ilike% "Incorrect",paste0(RTimeFlags$Sample_Name, "; ", RTimeFlags$NumPeakFID), NA)
+paste0(
+  "If there are too many peaks there is likely a problem with the sample or run and the chromatogram should be checked, if there are too few they may be low/blanks, verify that concentration is low or get area manually"
+)
+Flagged_FID_Peaks <- ifelse(
+  RTimeFlags$FID_Peak_Flag %ilike% "Incorrect",
+  paste0(RTimeFlags$Sample_Name, "; ", RTimeFlags$NumPeakFID),
+  NA
+)
 Flagged_FID_Peaks2 <- na.omit(Flagged_FID_Peaks)
-paste("FID:",Flagged_FID_Peaks2)
+paste("FID:", Flagged_FID_Peaks2)
 
-Flagged_ECD_Peaks <- ifelse(RTimeFlags$ECD_Peak_Flag %ilike% "Incorrect",paste0(RTimeFlags$Sample_Name, "; ", RTimeFlags$NumPeakECD), NA)
+Flagged_ECD_Peaks <- ifelse(
+  RTimeFlags$ECD_Peak_Flag %ilike% "Incorrect",
+  paste0(RTimeFlags$Sample_Name, "; ", RTimeFlags$NumPeakECD),
+  NA
+)
 Flagged_ECD_Peaks2 <- na.omit(Flagged_ECD_Peaks)
 paste("ECD:", Flagged_ECD_Peaks2)
 
-paste0("If RTime is wrong check that correct number of peaks were found, if not a peak may have been mislabeled, if peak number is correct then there may be a problem with the run, get area manually")
-CH4_Flagged_RTimes <- ifelse(RTimeFlags$CH4_RTime_Flag %ilike% "Incorrect", paste0(RTimeFlags$Sample_Name, "; ", RTimeFlags$RTime1), NA)
+paste0(
+  "If RTime is wrong check that correct number of peaks were found, if not a peak may have been mislabeled, if peak number is correct then there may be a problem with the run, get area manually"
+)
+CH4_Flagged_RTimes <- ifelse(
+  RTimeFlags$CH4_RTime_Flag %ilike% "Incorrect",
+  paste0(RTimeFlags$Sample_Name, "; ", RTimeFlags$RTime1),
+  NA
+)
 CH4_Flagged_RTimes2 <- na.omit(CH4_Flagged_RTimes)
 paste("CH4: ", CH4_Flagged_RTimes2)
 
-CO2_Flagged_RTimes <- ifelse(RTimeFlags$CO2_RTime_Flag %ilike% "Incorrect", paste0(RTimeFlags$Sample_Name, "; ", RTimeFlags$RTime2), NA)
+CO2_Flagged_RTimes <- ifelse(
+  RTimeFlags$CO2_RTime_Flag %ilike% "Incorrect",
+  paste0(RTimeFlags$Sample_Name, "; ", RTimeFlags$RTime2),
+  NA
+)
 CO2_Flagged_RTimes2 <- na.omit(CO2_Flagged_RTimes)
 paste("CO2: ", CO2_Flagged_RTimes2)
 
-N2O_Flagged_RTimes <- ifelse(RTimeFlags$N2O_RTime_Flag %ilike% "Incorrect", paste0(RTimeFlags$Sample_Name, "; ", RTimeFlags$RTime3), NA)
+N2O_Flagged_RTimes <- ifelse(
+  RTimeFlags$N2O_RTime_Flag %ilike% "Incorrect",
+  paste0(RTimeFlags$Sample_Name, "; ", RTimeFlags$RTime3),
+  NA
+)
 N2O_Flagged_RTimes2 <- na.omit(N2O_Flagged_RTimes)
 paste("N2O: ", N2O_Flagged_RTimes2)
 
@@ -293,98 +416,174 @@ Flagged_Data <- RTimeFlags
 
 
 
-
 ```
 
 ##Format Data
-```{r}
+```{r,echo = FALSE}
 #Assign 0 to Blanks without peaks
-Data_Zero <- Flagged_Data %>% mutate(Area1 =  ifelse(is.na(Area1) & Sample_Name %ilike% "Blank|0ppm", 0, Area1),
-                                     Area2 = ifelse(is.na(Area2) & Sample_Name %ilike% "Blank|0ppm|10K", 0, Area2),
-                                     Area3 = ifelse(is.na(Area3) & Sample_Name %ilike% "Blank|0ppm|10K", 0, Area3))
+Data_Zero <- Flagged_Data %>% mutate(
+  Area1 =  ifelse(is.na(Area1) &
+                    Sample_Name %ilike% "Blank|0ppm", 0, Area1),
+  Area2 = ifelse(is.na(Area2) &
+                   Sample_Name %ilike% "Blank|0ppm|10K", 0, Area2),
+  Area3 = ifelse(is.na(Area3) &
+                   Sample_Name %ilike% "Blank|0ppm|10K", 0, Area3)
+)
 
 #Rename Columns
-Data_RNM <- Data_Zero %>% rename(Sample_ID = Sample_Name,
-                                    CH4_Area = Area1,
-                                    CO2_Area = Area2,
-                                    N2O_Area = Area3)
+Data_RNM <- Data_Zero %>% rename(
+  Sample_ID = Sample_Name,
+  CH4_Area = Area1,
+  CO2_Area = Area2,
+  N2O_Area = Area3
+)
 
 #Get Only Relevant Columns
-Data_Sum <- Data_RNM %>% dplyr::select(Sample_ID,
-                                       Run_Date,
-                                       CH4_Area,
-                                       CH4_RTime_Flag,
-                                       CO2_Area,
-                                       CO2_RTime_Flag,
-                                       N2O_Area,
-                                       N2O_RTime_Flag,
-                                       FID_Peak_Flag,
-                                       ECD_Peak_Flag)
+Data_Sum <- Data_RNM %>% dplyr::select(
+  Sample_ID,
+  Run_Date,
+  CH4_Area,
+  CH4_RTime_Flag,
+  CO2_Area,
+  CO2_RTime_Flag,
+  N2O_Area,
+  N2O_RTime_Flag,
+  FID_Peak_Flag,
+  ECD_Peak_Flag
+)
 ```
 
 ##Add Standard Concentrations
-```{r}
+```{r,echo = FALSE}
 
 #Assign Source Standard Concentrations
-Data_Stds <- Data_Sum %>% 
-  mutate(CH4_STD = ifelse(Sample_ID %ilike% "HighTri", CH4_HighTri, 
-                               ifelse(Sample_ID %ilike% "MidTri", CH4_MidTri, 
-                                      ifelse(Sample_ID %ilike% "LowTri", CH4_LowTri, 
-                                             ifelse(Sample_ID %ilike% "10K", CH4_10K, ifelse(Sample_ID %ilike% "0ppm", 0, NA)))))) %>% 
-  mutate(CO2_STD = ifelse(Sample_ID %ilike% "HighTri", CO2_HighTri, 
-                               ifelse(Sample_ID %ilike% "MidTri", CO2_MidTri, 
-                                      ifelse(Sample_ID %ilike% "LowTri", CO2_LowTri, 
-                                             ifelse(Sample_ID %ilike% "10K", CO2_10K, ifelse(Sample_ID %ilike% "0ppm", 0, NA)))))) %>% 
-  mutate(N2O_STD = ifelse(Sample_ID %ilike% "HighTri", N2O_HighTri, 
-                               ifelse(Sample_ID %ilike% "MidTri", N2O_MidTri, 
-                                      ifelse(Sample_ID %ilike% "LowTri", N2O_LowTri, 
-                                             ifelse(Sample_ID %ilike% "10K", N2O_10K, ifelse(Sample_ID %ilike% "0ppm", 0, NA)))))) %>%
-  mutate(mL_STD = ifelse(Sample_ID %ilike% "Tri|10K", sub(".*_([0-9]+)mL.*", "\\1", Sample_ID), NA)) %>% #Get mL of source standard
-  mutate(mL_STD = as.numeric(mL_STD), #Convert Values
-         CH4_STD = as.numeric(CH4_STD),
-         CO2_STD = as.numeric(CO2_STD),
-         N2O_STD = as.numeric(N2O_STD)) %>% 
-  mutate(Conc_CH4 = round(CH4_STD * mL_STD / 24, digits = 4), #Calculate Concentrations of Standards
-         Conc_CO2 = round(CO2_STD * mL_STD / 24, digits = 4),
-         Conc_N2O = round(N2O_STD * mL_STD / 24, digits = 4),) %>%
-  mutate(Conc_CH4 = ifelse(Sample_ID %ilike% "0ppm", 0, Conc_CH4),
-         Conc_CO2 = ifelse(Sample_ID %ilike% "0ppm", 0, Conc_CO2),
-         Conc_N2O = ifelse(Sample_ID %ilike% "0ppm", 0, Conc_N2O),)
+Data_Stds <- Data_Sum %>%
+  mutate(CH4_STD = ifelse(
+    Sample_ID %ilike% "HighTri",
+    CH4_HighTri,
+    ifelse(
+      Sample_ID %ilike% "MidTri",
+      CH4_MidTri,
+      ifelse(
+        Sample_ID %ilike% "LowTri",
+        CH4_LowTri,
+        ifelse(
+          Sample_ID %ilike% "10K",
+          CH4_10K,
+          ifelse(Sample_ID %ilike% "0ppm", 0, NA)
+        )
+      )
+    )
+  )) %>%
+  mutate(CO2_STD = ifelse(
+    Sample_ID %ilike% "HighTri",
+    CO2_HighTri,
+    ifelse(
+      Sample_ID %ilike% "MidTri",
+      CO2_MidTri,
+      ifelse(
+        Sample_ID %ilike% "LowTri",
+        CO2_LowTri,
+        ifelse(
+          Sample_ID %ilike% "10K",
+          CO2_10K,
+          ifelse(Sample_ID %ilike% "0ppm", 0, NA)
+        )
+      )
+    )
+  )) %>%
+  mutate(N2O_STD = ifelse(
+    Sample_ID %ilike% "HighTri",
+    N2O_HighTri,
+    ifelse(
+      Sample_ID %ilike% "MidTri",
+      N2O_MidTri,
+      ifelse(
+        Sample_ID %ilike% "LowTri",
+        N2O_LowTri,
+        ifelse(
+          Sample_ID %ilike% "10K",
+          N2O_10K,
+          ifelse(Sample_ID %ilike% "0ppm", 0, NA)
+        )
+      )
+    )
+  )) %>%
+  mutate(mL_STD = ifelse(
+    Sample_ID %ilike% "Tri|10K",
+    sub(".*_([0-9]+)mL.*", "\\1", Sample_ID),
+    NA
+  )) %>% #Get mL of source standard
+  mutate(
+    mL_STD = as.numeric(mL_STD),
+    #Convert Values
+    CH4_STD = as.numeric(CH4_STD),
+    CO2_STD = as.numeric(CO2_STD),
+    N2O_STD = as.numeric(N2O_STD)
+  ) %>%
+  mutate(
+    Conc_CH4 = round(CH4_STD * mL_STD / 24, digits = 4),
+    #Calculate Concentrations of Standards
+    Conc_CO2 = round(CO2_STD * mL_STD / 24, digits = 4),
+    Conc_N2O = round(N2O_STD * mL_STD / 24, digits = 4),
+  ) %>%
+  mutate(
+    Conc_CH4 = ifelse(Sample_ID %ilike% "0ppm", 0, Conc_CH4),
+    Conc_CO2 = ifelse(Sample_ID %ilike% "0ppm", 0, Conc_CO2),
+    Conc_N2O = ifelse(Sample_ID %ilike% "0ppm", 0, Conc_N2O),
+  )
 
 ```
 
+
 ##Finalize Data
-```{r}
-raw <-Data_Stds %>% mutate(Standard = Standard_Type) %>%
-  mutate(Conc_CH4 = ifelse(Standard == "Half", Conc_CH4 * 2, Conc_CH4), #Adjust standard concentrations for dilutions if necessary
-  Conc_CO2 = ifelse(Standard == "Half", Conc_CO2 * 2, Conc_CO2),
-   Conc_N2O = ifelse(Standard == "Half", Conc_N2O * 2, Conc_N2O)) %>% 
-  mutate(Type = ifelse(Sample_ID %ilike% "Std|0ppm" & !(Sample_ID %ilike% "Chk|Check"), "Standard", 
-                       ifelse(Sample_ID %ilike% "Lab", "Lab air", 
-                              ifelse(Sample_ID %ilike% "Blank", "Blank", 
-                                     ifelse(Sample_ID %ilike% "Chk|Check", "ChkStd", "Sample") )))) %>% #Add Type
-  mutate(CH4_Area = as.numeric(CH4_Area),
-         Conc_CH4 = as.numeric(Conc_CH4),
-         CO2_Area = as.numeric(CO2_Area),
-         Conc_CO2 = as.numeric(Conc_CO2),
-         N2O_Area = as.numeric(N2O_Area),
-         Conc_N2O = as.numeric(Conc_N2O)
-   ) %>% #Ensure Numbers are numeric
-  dplyr::select(Sample_ID,
-                Type,
-                Run_Date,
-                CH4_Area,
-                Conc_CH4,
-                CH4_RTime_Flag,
-                CO2_Area,
-                Conc_CO2,
-                CO2_RTime_Flag,
-                N2O_Area,
-                Conc_N2O,
-                N2O_RTime_Flag,
-                FID_Peak_Flag,
-                ECD_Peak_Flag) #Select Wanted Columns
-  
+```{r,echo = FALSE}
+raw <- Data_Stds %>% mutate(Standard = Standard_Type) %>%
+  mutate(
+    Conc_CH4 = ifelse(Standard == "Half", Conc_CH4 * 2, Conc_CH4),
+    #Adjust standard concentrations for dilutions if necessary
+    Conc_CO2 = ifelse(Standard == "Half", Conc_CO2 * 2, Conc_CO2),
+    Conc_N2O = ifelse(Standard == "Half", Conc_N2O * 2, Conc_N2O)
+  ) %>%
+  mutate(Type = ifelse(
+    Sample_ID %ilike% "Std|0ppm" &
+      !(Sample_ID %ilike% "Chk|Check"),
+    "Standard",
+    ifelse(
+      Sample_ID %ilike% "Lab",
+      "Lab air",
+      ifelse(
+        Sample_ID %ilike% "Blank",
+        "Blank",
+        ifelse(Sample_ID %ilike% "Chk|Check", "ChkStd", "Sample")
+      )
+    )
+  )) %>% #Add Type
+  mutate(
+    CH4_Area = as.numeric(CH4_Area),
+    Conc_CH4 = as.numeric(Conc_CH4),
+    CO2_Area = as.numeric(CO2_Area),
+    Conc_CO2 = as.numeric(Conc_CO2),
+    N2O_Area = as.numeric(N2O_Area),
+    Conc_N2O = as.numeric(Conc_N2O)
+  ) %>% #Ensure Numbers are numeric
+  dplyr::select(
+    Sample_ID,
+    Type,
+    Run_Date,
+    CH4_Area,
+    Conc_CH4,
+    CH4_RTime_Flag,
+    CO2_Area,
+    Conc_CO2,
+    CO2_RTime_Flag,
+    N2O_Area,
+    Conc_N2O,
+    N2O_RTime_Flag,
+    FID_Peak_Flag,
+    ECD_Peak_Flag
+  ) #Select Wanted Columns
+
 ```
 
 # Assess standard curves CH4
@@ -412,90 +611,115 @@ high_stds_ch4 <- stds_ch4
 
 high_stds_ch4$Conc_CH4 <- as.numeric(high_stds_ch4$Conc_CH4)
 
-MidTri_12mL_area <- stds_ch4 %>% filter(Sample_ID %ilike% "12mL" & Sample_ID %ilike% "MidTri") %>% dplyr::select(Sample_ID, CH4_Area, CO2_Area, N2O_Area, Run_Date) %>% rename(MidTri_12mL_CH4_Area = CH4_Area,
-                                                   MidTri_12mL_CO2_Area = CO2_Area,                                                                                           MidTri_12mL_N2O_Area = N2O_Area)
+MidTri_12mL_area <- stds_ch4 %>% filter(Sample_ID %ilike% "12mL" &
+                                          Sample_ID %ilike% "MidTri") %>% dplyr::select(Sample_ID, CH4_Area, CO2_Area, N2O_Area, Run_Date) %>% rename(
+                                            MidTri_12mL_CH4_Area = CH4_Area,
+                                            MidTri_12mL_CO2_Area = CO2_Area,
+                                            MidTri_12mL_N2O_Area = N2O_Area
+                                          )
 
 #High Curve for CH4
 CH4_Curve <- ggplot(high_stds_ch4, aes(Conc_CH4, CH4_Area, color = Run_Date)) + geom_point(size = 4) +
   geom_smooth(method = "lm", se = FALSE) + labs(title = "High CH4 Std Curve")
 CH4_Curve
 
- # Convert 'run date' to a factor for grouping
-    high_stds_ch4_grouped <- high_stds_ch4 %>%
-      mutate(Run_Date = as.factor(Run_Date))
+# Convert 'run date' to a factor for grouping
+high_stds_ch4_grouped <- high_stds_ch4 %>%
+  mutate(Run_Date = as.factor(Run_Date))
 
-    
-  split_data <- high_stds_ch4_grouped %>%
-      group_by(Run_Date) %>%
-      group_split()
-  
+
+split_data <- high_stds_ch4_grouped %>%
+  group_by(Run_Date) %>%
+  group_split()
+
 #run regression and get coefficients by Run
- 
-Slope_CH4_raw_list <- map(split_data, ~ .x %>% mutate(Curve = "High",
-                                        R2 = summary(lm(CH4_Area ~ Conc_CH4, data = .))$adj.r.squared , 
-                                        Slope = coef(lm(CH4_Area ~ Conc_CH4, data = .))[2],
-                                        Intercept = coef(lm(CH4_Area ~ Conc_CH4, data = .))[1]))
 
- Slope_CH4_raw <- bind_rows(Slope_CH4_raw_list)
-  
- Slope_CH4_High <- Slope_CH4_raw %>% dplyr::select(Run_Date, Curve, R2, Slope, Intercept) %>% distinct()
+Slope_CH4_raw_list <- map(
+  split_data,
+  ~ .x %>% mutate(
+    Curve = "High",
+    R2 = summary(lm(CH4_Area ~ Conc_CH4, data = .))$adj.r.squared ,
+    Slope = coef(lm(CH4_Area ~ Conc_CH4, data = .))[2],
+    Intercept = coef(lm(CH4_Area ~ Conc_CH4, data = .))[1]
+  )
+)
+
+Slope_CH4_raw <- bind_rows(Slope_CH4_raw_list)
+
+Slope_CH4_High <- Slope_CH4_raw %>% dplyr::select(Run_Date, Curve, R2, Slope, Intercept) %>% distinct()
 
 
-                              
+
 #low Curve for CH4
 CH4_Curve <- ggplot(low_stds_ch4, aes(Conc_CH4, CH4_Area, color = Run_Date)) + geom_point(size =
-                                                                          4) +
+                                                                                            4) +
   geom_smooth(method = "lm", se = FALSE) + labs(title = "Low CH4 Std Curve")
 CH4_Curve
 
 low_CH4_lm <- lm(low_stds_ch4$CH4_Area ~ low_stds_ch4$Conc_CH4)
 low_cf <- coef(low_CH4_lm)
 
- # Convert 'run date' to a factor for grouping
-    low_stds_ch4_grouped <- low_stds_ch4 %>%
-      mutate(Run_Date = as.factor(Run_Date))
+# Convert 'run date' to a factor for grouping
+low_stds_ch4_grouped <- low_stds_ch4 %>%
+  mutate(Run_Date = as.factor(Run_Date))
 
-  
-  split_data_l <- low_stds_ch4_grouped %>%
-      group_by(Run_Date) %>%
-      group_split()
-  
-  
+
+split_data_l <- low_stds_ch4_grouped %>%
+  group_by(Run_Date) %>%
+  group_split()
+
+
 #run regression and get coefficients by Run
- 
-Slope_CH4_raw_list_l <- map(split_data_l, ~ .x %>% mutate(Curve = "Low",
-                                        R2 = summary(lm(CH4_Area ~ Conc_CH4, data = .))$adj.r.squared , 
-                                        Slope = coef(lm(CH4_Area ~ Conc_CH4, data = .))[2],
-                                        Intercept = coef(lm(CH4_Area ~ Conc_CH4, data = .))[1]))
 
- Slope_CH4_raw_l <- bind_rows(Slope_CH4_raw_list_l)
-  
- Slope_CH4_Low <- Slope_CH4_raw_l %>% dplyr::select(Run_Date, Curve, R2, Slope, Intercept) %>% distinct()
+Slope_CH4_raw_list_l <- map(
+  split_data_l,
+  ~ .x %>% mutate(
+    Curve = "Low",
+    R2 = summary(lm(CH4_Area ~ Conc_CH4, data = .))$adj.r.squared ,
+    Slope = coef(lm(CH4_Area ~ Conc_CH4, data = .))[2],
+    Intercept = coef(lm(CH4_Area ~ Conc_CH4, data = .))[1]
+  )
+)
 
- Slope_CH4 <- rbind(Slope_CH4_High, Slope_CH4_Low)
- 
- #format dates
- mnmx_stds <- mnmx_stds %>% mutate(Run_Date = paste0(Run_Date))
- 
- Slope_CH4 <- Slope_CH4 %>% mutate(Run_Date = paste0(Run_Date)) %>% mutate(Analyte = "CH4")
- 
- Slope_CH4_m <- left_join(Slope_CH4, mnmx_stds, by = join_by(Run_Date))
+Slope_CH4_raw_l <- bind_rows(Slope_CH4_raw_list_l)
+
+Slope_CH4_Low <- Slope_CH4_raw_l %>% dplyr::select(Run_Date, Curve, R2, Slope, Intercept) %>% distinct()
+
+Slope_CH4 <- rbind(Slope_CH4_High, Slope_CH4_Low)
+
+#format dates
+mnmx_stds <- mnmx_stds %>% mutate(Run_Date = paste0(Run_Date))
+
+Slope_CH4 <- Slope_CH4 %>% mutate(Run_Date = paste0(Run_Date)) %>% mutate(Analyte = "CH4")
+
+Slope_CH4_m <- left_join(Slope_CH4, mnmx_stds, by = join_by(Run_Date))
 
 #add new standard curve data to log
 log <- read.csv(log_path)
-head(log)
 log <- rbind(log, Slope_CH4)
+tail(log)
 
-#remove possible duplicates from multiple QAQC attempts 
+#remove possible duplicates from multiple QAQC attempts
 
 log_CH4 <- log %>% distinct(.keep_all = TRUE)
 
-plot_log <- log_CH4 %>% mutate(Run_Date = parse_date_time(Run_Date, c("mdy","ymd") )) %>%
-  filter(Run_Date >= today() - months(12)) %>% filter(Analyte == "CH4")
+run_dates <- c(unique(raw$Run_Date))             #get dates of current runs
 
-Slopes_chk <- ggplot(plot_log, aes(x = Run_Date, y = Slope, col = Curve)) +
+plot_log <- log_CH4 %>% mutate(Run_Date = parse_date_time(Run_Date, c("mdy", "ymd"))) %>%
+  filter(Run_Date >= today() - months(12)) %>% filter(Analyte == "CH4") %>% mutate(Run = ifelse(
+    as.Date(Run_Date) %in% as.Date(run_dates),
+    "Current Runs",
+    "Old Runs"
+  ))
+
+Slopes_chk <- ggplot(plot_log, aes(
+  x = Run_Date,
+  y = Slope,
+  col = Run,
+  shape = Curve
+)) +
   geom_point(size = 4) +
- # ylim() +
+  # ylim() +
   theme_bw()
 
 Slopes_chk
@@ -503,14 +727,22 @@ Slopes_chk
 
 #check r2
 
-ifelse(Slope_CH4_High$R2 < r2_cutoff, paste0("High_R2 is Bad","-", Slope_CH4_High$Run_Date), paste0("High_R2 is Good","-", Slope_CH4_High$Run_Date))
+ifelse(
+  Slope_CH4_High$R2 < r2_cutoff,
+  paste0("High_R2 is Bad", "-", Slope_CH4_High$Run_Date),
+  paste0("High_R2 is Good", "-", Slope_CH4_High$Run_Date)
+)
 
-ifelse(Slope_CH4_Low$R2 < r2_cutoff, paste0("Low_R2 is Bad","-", Slope_CH4_Low$Run_Date), paste0("Low_R2 is Good","-", Slope_CH4_Low$Run_Date))
+ifelse(
+  Slope_CH4_Low$R2 < r2_cutoff,
+  paste0("Low_R2 is Bad", "-", Slope_CH4_Low$Run_Date),
+  paste0("Low_R2 is Good", "-", Slope_CH4_Low$Run_Date)
+)
 
-High_R2_Flags <- Slope_CH4_High %>% mutate(CH4_High_Flag = ifelse(R2 < r2_cutoff,"High_CH4_R2 is Bad", "")) %>% dplyr::select(CH4_High_Flag, Run_Date)
+High_R2_Flags <- Slope_CH4_High %>% mutate(CH4_High_Flag = ifelse(R2 < r2_cutoff, "High_CH4_R2 is Bad", "")) %>% dplyr::select(CH4_High_Flag, Run_Date)
 
 
-Low_R2_Flags <- Slope_CH4_Low %>% mutate(CH4_Low_Flag = ifelse(R2 < r2_cutoff,"Low_CH4_R2 is Bad", "")) %>% dplyr::select(CH4_Low_Flag, Run_Date)
+Low_R2_Flags <- Slope_CH4_Low %>% mutate(CH4_Low_Flag = ifelse(R2 < r2_cutoff, "Low_CH4_R2 is Bad", "")) %>% dplyr::select(CH4_Low_Flag, Run_Date)
 
 Flags_df <- full_join(High_R2_Flags, Low_R2_Flags, by = join_by(Run_Date))
 
@@ -539,56 +771,72 @@ CO2_Curve <- ggplot(high_stds_CO2, aes(Conc_CO2, CO2_Area, color = Run_Date)) + 
   geom_smooth(method = "lm", se = FALSE) + labs(title = "CO2 Std Curve")
 CO2_Curve
 
- # Convert 'run date' to a factor for grouping
-    high_stds_CO2_grouped <- high_stds_CO2 %>%
-      mutate(Run_Date = as.factor(Run_Date))
+# Convert 'run date' to a factor for grouping
+high_stds_CO2_grouped <- high_stds_CO2 %>%
+  mutate(Run_Date = as.factor(Run_Date))
 
-    
-  split_data <- high_stds_CO2_grouped %>%
-      group_by(Run_Date) %>%
-      group_split()
-  
+
+split_data <- high_stds_CO2_grouped %>%
+  group_by(Run_Date) %>%
+  group_split()
+
 #run regression and get coefficients by Run
- 
-Slope_CO2_raw_list <- map(split_data, ~ .x %>% mutate(Curve = "Full",
-                                        R2 = summary(lm(CO2_Area ~ Conc_CO2, data = .))$adj.r.squared , 
-                                        Slope = coef(lm(CO2_Area ~ Conc_CO2, data = .))[2],
-                                        Intercept = coef(lm(CO2_Area ~ Conc_CO2, data = .))[1]))
 
- Slope_CO2_raw <- bind_rows(Slope_CO2_raw_list)
- 
-  mnmx_stds <- mnmx_stds %>% mutate(Run_Date = paste0(Run_Date))
-  
- Slope_CO2 <- Slope_CO2_raw %>% dplyr::select(Run_Date, Curve, R2, Slope, Intercept) %>% distinct() %>% mutate(Run_Date = paste0(Run_Date)) %>% mutate(Analyte = "CO2")
- 
- Slope_CO2_m <- left_join(Slope_CO2, mnmx_stds, by = join_by(Run_Date)) %>% mutate(Run_Date = ymd(Run_Date))
+Slope_CO2_raw_list <- map(
+  split_data,
+  ~ .x %>% mutate(
+    Curve = "Full",
+    R2 = summary(lm(CO2_Area ~ Conc_CO2, data = .))$adj.r.squared ,
+    Slope = coef(lm(CO2_Area ~ Conc_CO2, data = .))[2],
+    Intercept = coef(lm(CO2_Area ~ Conc_CO2, data = .))[1]
+  )
+)
+
+Slope_CO2_raw <- bind_rows(Slope_CO2_raw_list)
+
+mnmx_stds <- mnmx_stds %>% mutate(Run_Date = paste0(Run_Date))
+
+Slope_CO2 <- Slope_CO2_raw %>% dplyr::select(Run_Date, Curve, R2, Slope, Intercept) %>% distinct() %>% mutate(Run_Date = paste0(Run_Date)) %>% mutate(Analyte = "CO2")
+
+Slope_CO2_m <- left_join(Slope_CO2, mnmx_stds, by = join_by(Run_Date)) %>% mutate(Run_Date = ymd(Run_Date))
 
 #add new standard curve data to log
 log <- log_CH4
-head(log)
 log <- rbind(log, Slope_CO2)
+tail(log)
 
-#remove possible duplicates from multiple QAQC attempts 
+#remove possible duplicates from multiple QAQC attempts
 
 log_CO2 <- log %>% distinct(.keep_all = TRUE)
 
-plot_log <- log_CO2 %>% mutate(Run_Date = parse_date_time(Run_Date, c("mdy","ymd"))) %>%
-  filter(Run_Date >= today() - months(12)) %>% filter(Analyte == "CO2")
+plot_log <- log_CO2 %>% mutate(Run_Date = parse_date_time(Run_Date, c("mdy", "ymd"))) %>%
+  filter(Run_Date >= today() - months(12)) %>% filter(Analyte == "CO2") %>% mutate(Run = ifelse(
+    as.Date(Run_Date) %in% as.Date(run_dates),
+    "Current Runs",
+    "Old Runs"
+  ))
 
-Slopes_chk <- ggplot(plot_log, aes(x = Run_Date, y = Slope, col = Curve)) +
+Slopes_chk <- ggplot(plot_log, aes(
+  x = Run_Date,
+  y = Slope,
+  col = Run,
+  shape = Curve
+)) +
   geom_point(size = 4) +
- # ylim() +
   theme_bw()
 
 Slopes_chk
 
-#write.csv(unique_log, log_path, row.names = FALSE)
 
 #check r2
 
-ifelse(Slope_CO2$R2 < r2_cutoff, paste0("CO2_R2 is Bad","-", Slope_CO2$Run_Date), paste0("CO2_R2 is Good","-", Slope_CO2$Run_Date))
+ifelse(
+  Slope_CO2$R2 < r2_cutoff,
+  paste0("CO2_R2 is Bad", "-", Slope_CO2$Run_Date),
+  paste0("CO2_R2 is Good", "-", Slope_CO2$Run_Date)
+)
 
-R2_Flags_CO2 <- Slope_CO2 %>% mutate(CO2_Flag = ifelse(R2 < r2_cutoff,"CO2_R2 is Bad", "")) %>% dplyr::select(CO2_Flag, Run_Date)
+R2_Flags_CO2 <- Slope_CO2 %>% mutate(CO2_Flag = ifelse(R2 < r2_cutoff, "CO2_R2 is Bad", "")) %>% dplyr::select(CO2_Flag, Run_Date)
 
 Flags_df <- full_join(R2_Flags_CO2, Flags_df, by = join_by(Run_Date))
 
@@ -623,102 +871,135 @@ N2O_Curve <- ggplot(high_stds_N2O, aes(Conc_N2O, N2O_Area, color = Run_Date)) + 
   geom_smooth(method = "lm", se = FALSE) + labs(title = "High N2O Std Curve")
 N2O_Curve
 
- # Convert 'run date' to a factor for grouping
-    high_stds_N2O_grouped <- high_stds_N2O %>%
-      mutate(Run_Date = as.factor(Run_Date))
+# Convert 'run date' to a factor for grouping
+high_stds_N2O_grouped <- high_stds_N2O %>%
+  mutate(Run_Date = as.factor(Run_Date))
 
-    
-  split_data <- high_stds_N2O_grouped %>%
-      group_by(Run_Date) %>%
-      group_split()
-  
+
+split_data <- high_stds_N2O_grouped %>%
+  group_by(Run_Date) %>%
+  group_split()
+
 #run regression and get coefficients by Run
- 
-Slope_N2O_raw_list <- map(split_data, ~ .x %>% mutate(Curve = "High",
-                                        R2 = summary(lm(N2O_Area ~ Conc_N2O, data = .))$adj.r.squared , 
-                                        Slope = coef(lm(N2O_Area ~ Conc_N2O, data = .))[2],
-                                        Intercept = coef(lm(N2O_Area ~ Conc_N2O, data = .))[1]))
 
- Slope_N2O_raw <- bind_rows(Slope_N2O_raw_list)
-  
- Slope_N2O_High <- Slope_N2O_raw %>% dplyr::select(Run_Date, Curve, R2, Slope, Intercept) %>% distinct()
+Slope_N2O_raw_list <- map(
+  split_data,
+  ~ .x %>% mutate(
+    Curve = "High",
+    R2 = summary(lm(N2O_Area ~ Conc_N2O, data = .))$adj.r.squared ,
+    Slope = coef(lm(N2O_Area ~ Conc_N2O, data = .))[2],
+    Intercept = coef(lm(N2O_Area ~ Conc_N2O, data = .))[1]
+  )
+)
+
+Slope_N2O_raw <- bind_rows(Slope_N2O_raw_list)
+
+Slope_N2O_High <- Slope_N2O_raw %>% dplyr::select(Run_Date, Curve, R2, Slope, Intercept) %>% distinct()
 
 
-                              
+
 #low Curve for N2O
 N2O_Curve <- ggplot(low_stds_N2O, aes(Conc_N2O, N2O_Area, color = Run_Date)) + geom_point(size =
-                                                                          4) +
+                                                                                            4) +
   geom_smooth(method = "lm", se = FALSE) + labs(title = "Low N2O Std Curve")
 N2O_Curve
 
 low_N2O_lm <- lm(low_stds_N2O$N2O_Area ~ low_stds_N2O$Conc_N2O)
 low_cf <- coef(low_N2O_lm)
 
- # Convert 'run date' to a factor for grouping
-    low_stds_N2O_grouped <- low_stds_N2O %>%
-      mutate(Run_Date = as.factor(Run_Date))
+# Convert 'run date' to a factor for grouping
+low_stds_N2O_grouped <- low_stds_N2O %>%
+  mutate(Run_Date = as.factor(Run_Date))
 
-  
-  split_data_l <- low_stds_N2O_grouped %>%
-      group_by(Run_Date) %>%
-      group_split()
-  
-  
+
+split_data_l <- low_stds_N2O_grouped %>%
+  group_by(Run_Date) %>%
+  group_split()
+
+
 #run regression and get coefficients by Run
- 
-Slope_N2O_raw_list_l <- map(split_data_l, ~ .x %>% mutate(Curve = "Low",
-                                        R2 = summary(lm(N2O_Area ~ Conc_N2O, data = .))$adj.r.squared , 
-                                        Slope = coef(lm(N2O_Area ~ Conc_N2O, data = .))[2],
-                                        Intercept = coef(lm(N2O_Area ~ Conc_N2O, data = .))[1]))
 
- Slope_N2O_raw_l <- bind_rows(Slope_N2O_raw_list_l)
-  
- Slope_N2O_Low <- Slope_N2O_raw_l %>% dplyr::select(Run_Date, Curve, R2, Slope, Intercept) %>% distinct()
- 
- Slope_N2O <- rbind(Slope_N2O_High, Slope_N2O_Low)
- 
- #format dates
- mnmx_stds <- mnmx_stds %>% mutate(Run_Date = paste0(Run_Date))
- 
- Slope_N2O <- Slope_N2O %>% mutate(Run_Date = paste0(Run_Date)) %>% mutate(Analyte = "N2O")
- 
- Slope_N2O_m <- left_join(Slope_N2O, mnmx_stds, by = join_by(Run_Date))
+Slope_N2O_raw_list_l <- map(
+  split_data_l,
+  ~ .x %>% mutate(
+    Curve = "Low",
+    R2 = summary(lm(N2O_Area ~ Conc_N2O, data = .))$adj.r.squared ,
+    Slope = coef(lm(N2O_Area ~ Conc_N2O, data = .))[2],
+    Intercept = coef(lm(N2O_Area ~ Conc_N2O, data = .))[1]
+  )
+)
+
+Slope_N2O_raw_l <- bind_rows(Slope_N2O_raw_list_l)
+
+Slope_N2O_Low <- Slope_N2O_raw_l %>% dplyr::select(Run_Date, Curve, R2, Slope, Intercept) %>% distinct()
+
+Slope_N2O <- rbind(Slope_N2O_High, Slope_N2O_Low)
+
+#format dates
+mnmx_stds <- mnmx_stds %>% mutate(Run_Date = paste0(Run_Date))
+
+Slope_N2O <- Slope_N2O %>% mutate(Run_Date = paste0(Run_Date)) %>% mutate(Analyte = "N2O")
+
+Slope_N2O_m <- left_join(Slope_N2O, mnmx_stds, by = join_by(Run_Date))
 
 #add new standard curve data to log
 log <- log_CO2
-head(log)
 log <- rbind(log, Slope_N2O)
+tail(log)
 
-#remove possible duplicates from multiple QAQC attempts 
+#remove possible duplicates from multiple QAQC attempts
 
 unique_log <- log %>% distinct(.keep_all = TRUE)
 
-plot_log <- unique_log %>% mutate(Run_Date = parse_date_time(Run_Date, c("mdy","ymd") )) %>%
-  filter(Run_Date >= today() - months(12)) %>% filter(Analyte == "N2O")
+plot_log <- unique_log %>% mutate(Run_Date = parse_date_time(Run_Date, c("mdy", "ymd"))) %>%
+  filter(Run_Date >= today() - months(12)) %>% filter(Analyte == "N2O") %>% mutate(Run = ifelse(
+    as.Date(Run_Date) %in% as.Date(run_dates),
+    "Current Runs",
+    "Old Runs"
+  ))
 
-Slopes_chk <- ggplot(plot_log, aes(x = Run_Date, y = Slope, col = Curve)) +
+Slopes_chk <- ggplot(plot_log, aes(
+  x = Run_Date,
+  y = Slope,
+  col = Run,
+  shape = Curve
+)) +
   geom_point(size = 4) +
- # ylim() +
   theme_bw()
 
 Slopes_chk
 
+
 #check r2
 
-ifelse(Slope_N2O_High$R2 < r2_cutoff, paste0("High_R2 is Bad","-", Slope_N2O_High$Run_Date), paste0("High_R2 is Good","-", Slope_N2O_High$Run_Date))
+ifelse(
+  Slope_N2O_High$R2 < r2_cutoff,
+  paste0("High_R2 is Bad", "-", Slope_N2O_High$Run_Date),
+  paste0("High_R2 is Good", "-", Slope_N2O_High$Run_Date)
+)
 
-ifelse(Slope_N2O_Low$R2 < r2_cutoff, paste0("Low_R2 is Bad","-", Slope_N2O_Low$Run_Date), paste0("Low_R2 is Good","-", Slope_N2O_Low$Run_Date))
+ifelse(
+  Slope_N2O_Low$R2 < r2_cutoff,
+  paste0("Low_R2 is Bad", "-", Slope_N2O_Low$Run_Date),
+  paste0("Low_R2 is Good", "-", Slope_N2O_Low$Run_Date)
+)
 
-High_R2_Flags_N2O <- Slope_N2O_High %>% mutate(N2O_High_Flag = ifelse(R2 < r2_cutoff,"N2O_R2 is Bad", "")) %>% mutate(Analyte = "N2O") %>% dplyr::select(N2O_High_Flag, Run_Date)
+High_R2_Flags_N2O <- Slope_N2O_High %>% mutate(N2O_High_Flag = ifelse(R2 < r2_cutoff, "N2O_R2 is Bad", "")) %>% mutate(Analyte = "N2O") %>% dplyr::select(N2O_High_Flag, Run_Date)
 
 
-Low_R2_Flags_N2O <- Slope_N2O_Low %>% mutate(N2O_Low_Flag = ifelse(R2 < r2_cutoff,"N2O_R2 is Bad", "")) %>% mutate(Analyte = "N2O") %>% dplyr::select(N2O_Low_Flag, Run_Date)
+Low_R2_Flags_N2O <- Slope_N2O_Low %>% mutate(N2O_Low_Flag = ifelse(R2 < r2_cutoff, "N2O_R2 is Bad", "")) %>% mutate(Analyte = "N2O") %>% dplyr::select(N2O_Low_Flag, Run_Date)
 
 N2O_Flags_df <- full_join(High_R2_Flags_N2O, Low_R2_Flags_N2O, by = join_by(Run_Date))
 
 Flags_curves <- full_join(N2O_Flags_df, Flags_df, by = join_by(Run_Date))
 
-Flags_df <- Flags_curves %>% mutate(Flag = paste0(CH4_High_Flag, CH4_Low_Flag, CO2_Flag, N2O_High_Flag, N2O_Low_Flag)) %>% dplyr::select(Flag, Run_Date)
+Flags_df <- Flags_curves %>% mutate(Flag = paste0(
+  CH4_High_Flag,
+  CH4_Low_Flag,
+  CO2_Flag,
+  N2O_High_Flag,
+  N2O_Low_Flag
+)) %>% dplyr::select(Flag, Run_Date)
 
 ```
 
