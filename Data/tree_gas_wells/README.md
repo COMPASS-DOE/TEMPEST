@@ -31,34 +31,35 @@ Samples were collected using a needle and syringe, stored in N2 flushed exetaine
 **Collection regime by year:**
 
 •	2022 – June Flooding Event
+
 •	2023-2024 – monthly during the growing season with more intense sampling during the June Flooding events
+
 •	2025 – no data
+
 •	2026 – June Flooding Event
 
 **Data Summary:**
 
 
+![](https://github.com/COMPASS-DOE/TEMPEST/blob/master/Data/tree_gas_wells/Images/Table1.png)
 
-![](https://github.com/COMPASS-DOE/TEMPEST/blob/master/Data/litter/Figure1.png)
+**Table 1:** Data Summary by Plot
 
-**Figure 1:** Litterfall  by species over time showing strong seasonal pulses and variability between species and across years. Tulip (LITU) and Other Species (Spp) contribute the most to leaf litter productivity.
+![](https://github.com/COMPASS-DOE/TEMPEST/blob/master/Data/tree_gas_wells/Images/Picture1.png)
 
+**Figure 1:** Visualized data by plot
 
-![](https://github.com/COMPASS-DOE/TEMPEST/blob/master/Data/litter/Figure2.png)
+![](https://github.com/COMPASS-DOE/TEMPEST/blob/master/Data/tree_gas_wells/Images/Picture2.png)
 
-**Figure 2:** Species contributions to annual litterfall in each experimental plot over time. Litter production varies across years but is consistent across plots suggesting these trends are driven by differences in interannual environmental conditions like climate or weather. 
-
-
-![](https://github.com/COMPASS-DOE/TEMPEST/blob/master/Data/litter/Figure3.png)
-
-**Figure 3:** Cumulative litterfall by plot and year. The control plot exhibits the highest overall leaf litter production, while the saltwater plot is consistently the least productive of the three plots. All plots show high interannual variability.
+**Figure 2:** Visualized by Species and plot
 
 
 
 **Data Files Available:**
 
-“TEMPEST litter data - Grid Locations.csv” – locations of litter traps within each experimental plot
+“COMPASS_TEMPEST_TGW_AllData.csv” – locations of litter traps within each experimental plot
 
-“TEMPEST litter data - Masses.csv” – litter data thru 8/2026
+“COMPASS_TEMPEST_TGW_Metadata.csv” – Corresponding metadata for the data file
 
-**Data contacts:** Ben Bond-Lamberty (BondLamberty@pnnl.gov) or Alice Stearns (stearnsa@si.edu)
+
+**Data contacts:** Nick Ward (nicholas.ward@pnnl.gov)
