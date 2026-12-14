@@ -40,24 +40,19 @@ Samples were collected using a needle and syringe, stored in N2 flushed exetaine
 
 **Data Summary:**
 
-
 ![](https://github.com/COMPASS-DOE/TEMPEST/blob/master/Data/tree_gas_wells/Images/Table1.png)
-
 **Table 1:** Data Summary by Plot
 
 ![](https://github.com/COMPASS-DOE/TEMPEST/blob/master/Data/tree_gas_wells/Images/Picture1.png)
-
 **Figure 1:** Visualized data by plot
 
 ![](https://github.com/COMPASS-DOE/TEMPEST/blob/master/Data/tree_gas_wells/Images/Picture2.png)
-
 **Figure 2:** Visualized by Species and plot
-
 
 
 **Data Files Available:**
 
-“COMPASS_TEMPEST_TGW_AllData.csv” – locations of litter traps within each experimental plot
+“COMPASS_TEMPEST_TGW_AllData.csv” – main data file thru 2024
 
 “COMPASS_TEMPEST_TGW_Metadata.csv” – Corresponding metadata for the data file
 
