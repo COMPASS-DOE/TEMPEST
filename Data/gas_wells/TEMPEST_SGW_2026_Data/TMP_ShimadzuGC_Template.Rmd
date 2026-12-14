@@ -29,7 +29,7 @@ Metadata_path = "Metadata/"
 
 
 # Define the file path for QAQC log file - NO Need to change just check year
-log_path <- "GC_CH4_QAQC_Log.csv"
+log_path <- "GC_QAQC_Log.csv"
 check_log_path <- "GC_Check_QAQC_Log.csv"
 
 
@@ -68,6 +68,7 @@ run_notes <- ""
 
 cat(run_notes)
 ```
+
 
 
 ##Set Up
@@ -158,9 +159,7 @@ Raw_Metadata <- read.csv(Metadata_path)
 Clean_Metadata <- Raw_Metadata %>%
   dplyr::select(-Machine,-User,-Run_Date,-Dilution_Factor,-STD_Conc,-CO2_Area,-CH4_Area) %>%
   filter(Sample_Type == "Unknown") %>%
-  mutate(Sample_Name = paste(Sample_Year, Sample_Month, Sample_ID, sep = "_")) %>%
-  select(-Sample_ID)
-
+  mutate(Sample_Name =  paste(Sample_Year, Sample_Month, Sample_ID, sep = "_"))
 
 ```
 
@@ -237,11 +236,20 @@ for (j in 1:(length(Numbers) - 1)) {
       suppressWarnings(as.numeric(df_peaks[, rtime_col])) < CH4_High &
       df_peaks$V1 != "# of Peaks"
   )
-  CO2_row <- which(
-    suppressWarnings(as.numeric(df_peaks[, rtime_col])) > CO2_Low &
-      suppressWarnings(as.numeric(df_peaks[, rtime_col])) < CO2_High &
-      df_peaks$V1 != "# of Peaks"
-  )
+  
+  rtime <- suppressWarnings(as.numeric(df_peaks[[rtime_col]]))
+valid <- !is.na(rtime) & df_peaks$V1 != "# of Peaks"
+
+CO2_row <- which(valid & rtime > CO2_Low & rtime < CO2_High)
+
+if (length(CO2_row) == 0) {
+  dist <- ifelse(rtime < CO2_Low, CO2_Low - rtime, rtime - CO2_High)
+  dist[!valid] <- Inf
+  if (any(is.finite(dist))) {
+    CO2_row <- which.min(dist)
+  }
+}
+  
   if (num_peaks == 0) {
     peak1_area <- NA #get peak 1 info if present (should be CH4)
     peak1_rtime <- NA
@@ -322,6 +330,7 @@ for (j in 1:(length(Numbers) - 1)) {
 
 
 ```
+
 
 
 ##QAQC Peak Count and Retention Time
@@ -450,7 +459,7 @@ Data_Sum <- Data_RNM %>% dplyr::select(
   N2O_RTime_Flag,
   FID_Peak_Flag,
   ECD_Peak_Flag
-)
+) %>% mutate(Sample_ID = str_replace(Sample_ID, "March", "April"))
 ```
 
 ##Add Standard Concentrations
@@ -582,7 +591,8 @@ raw <- Data_Stds %>% mutate(Standard = Standard_Type) %>%
     N2O_RTime_Flag,
     FID_Peak_Flag,
     ECD_Peak_Flag
-  ) #Select Wanted Columns
+  ) %>% 
+  mutate(Sample_ID = ifelse(Sample_ID %ilike% "July|August",paste0("2026_", Sample_ID), Sample_ID))#Select Wanted Columns
 
 ```
 
@@ -845,7 +855,8 @@ Flags_df <- full_join(R2_Flags_CO2, Flags_df, by = join_by(Run_Date))
 ```{r , echo=FALSE}
 
 stds_N2O <-  raw %>%
-  filter(str_detect(Type, "Standard"))
+  filter(str_detect(Type, "Standard")) %>%
+  filter(!str_detect(Sample_ID, "10K"))
 
 #Correct data class
 stds_N2O[, "Conc_N2O"] <- as.numeric(stds_N2O[, "Conc_N2O"])
@@ -1011,9 +1022,13 @@ old_check_log <- read.csv(check_log_path) %>% mutate(Run_Date = ymd(Run_Date))
 MT_areas <- stds_ch4 %>% filter(Sample_ID %ilike% "12mL" & Sample_ID %ilike% "MidTri") %>% dplyr::select(CH4_Area, CO2_Area, N2O_Area, Run_Date) %>% rename(MidTri_12mL_CH4_Area = CH4_Area,
                                                    MidTri_12mL_CO2_Area = CO2_Area,                                                                                           MidTri_12mL_N2O_Area = N2O_Area) %>% mutate(Run_Date = ymd(Run_Date))
 
-new_log <- rbind(old_check_log, MT_areas) %>% mutate(Run_Date = ymd(Run_Date))
+new_log <- rbind(old_check_log, MT_areas) %>% mutate(Run = ifelse(
+    as.Date(Run_Date) %in% as.Date(run_dates),
+    "Current Runs",
+    "Old Runs"
+  ))
 
-ch4_area_plot <- ggplot(new_log, aes(x = Run_Date, y = MidTri_12mL_CH4_Area)) +
+ch4_area_plot <- ggplot(new_log, aes(x = Run_Date, y = MidTri_12mL_CH4_Area, color = Run)) +
   labs(title = "CH4 12mL Mid Tri Area") +
   geom_point(size = 4) +
  # ylim() +
@@ -1021,7 +1036,7 @@ ch4_area_plot <- ggplot(new_log, aes(x = Run_Date, y = MidTri_12mL_CH4_Area)) +
 
 ch4_area_plot
 
-co2_area_plot <- ggplot(new_log, aes(x = Run_Date, y = MidTri_12mL_CO2_Area)) +
+co2_area_plot <- ggplot(new_log, aes(x = Run_Date, y = MidTri_12mL_CO2_Area, color = Run)) +
   labs(title = "CO2 12mL Mid Tri Area") +
   geom_point(size = 4) +
  # ylim() +
@@ -1029,11 +1044,13 @@ co2_area_plot <- ggplot(new_log, aes(x = Run_Date, y = MidTri_12mL_CO2_Area)) +
 
 co2_area_plot
 
-n2o_area_plot <- ggplot(new_log, aes(x = Run_Date, y = MidTri_12mL_N2O_Area)) +
+n2o_area_plot <- ggplot(new_log, aes(x = Run_Date, y = MidTri_12mL_N2O_Area, color = Run)) +
   labs(title = "N2O 12mL Mid Tri Area") +
   geom_point(size = 4) +
  # ylim() +
   theme_bw()
+
+new_log <- new_log %>% select(MidTri_12mL_CH4_Area, MidTri_12mL_CO2_Area, MidTri_12mL_N2O_Area, Run_Date)
 
 n2o_area_plot
 
@@ -1070,7 +1087,8 @@ Samples_2 <- left_join(Samples_1, Slope_CH4_m, by = c("Run_Date", "Curve"))
 
 #Calculate CH4 concentrations in ppm
 Samples_CH4 <- Samples_2 %>% 
-  mutate(CH4_Conc_ppm = (CH4_Area - Intercept) / Slope)
+  mutate(CH4_Conc_ppm = (CH4_Area - Intercept) / Slope) %>%
+  mutate(CH4_Conc_ppm = ifelse(CH4_Conc_ppm <= 0, 0 , CH4_Conc_ppm) )
 
 ##########make flags for any dilutions needed 
 
@@ -1106,7 +1124,8 @@ Samples_2 <- full_join(Samples_CH4, Slope_CO2_m, by = join_by(Run_Date)) %>%
 
 #Calculate CO2 concentrations in ppm
 Samples <- Samples_2 %>% 
-  mutate(CO2_Conc_ppm = (CO2_Area - Intercept) / Slope)
+  mutate(CO2_Conc_ppm = (CO2_Area - Intercept) / Slope) %>%
+  mutate(CO2_Conc_ppm = ifelse(CO2_Conc_ppm <= 0, 0 , CO2_Conc_ppm) )
 
 ##########make flags for any dilutions needed 
 
@@ -1144,7 +1163,8 @@ Samples_2 <- Samples_CO2 %>% mutate(Curve = ifelse(N2O_Area >= low_std_crv_area_
 
 #Calculate N2O concentrations in ppm
 Samples_N2O <- Samples_2 %>% 
-  mutate(N2O_Conc_ppm = (N2O_Area - Intercept) / Slope)
+  mutate(N2O_Conc_ppm = (N2O_Area - Intercept) / Slope) %>%
+  mutate(N2O_Conc_ppm = ifelse(N2O_Conc_ppm <= 0, 0 , N2O_Conc_ppm) )
 
 ##########make flags for any dilutions needed 
 
@@ -1693,7 +1713,11 @@ ch4_samples1 <-  ggplot(data = Samples, aes(x = Sample_ID, y = CH4_Conc_uM)) +
   theme(legend.position = "none")
 
 
-ch4_samples1
+if(length(GIW_Samples) == 0 & GIW != "YES") {"No Gas In Water"} else {ch4_samples1}
+
+
+
+
 
 ```
 
@@ -1731,7 +1755,7 @@ CO2_samples1 <-  ggplot(data = Samples, aes(x = Sample_ID, y = CO2_Conc_uM)) +
   theme(legend.position = "none")
 
 
-CO2_samples1
+if(length(GIW_Samples) == 0 & GIW != "YES") {"No Gas In Water"} else {CO2_samples1}
 
 ```
 
@@ -1769,7 +1793,9 @@ N2O_samples1 <-  ggplot(data = Samples, aes(x = Sample_ID, y = N2O_Conc_uM)) +
   theme(legend.position = "none")
 
 
-N2O_samples1
+if(length(GIW_Samples) == 0 & GIW != "YES") {"No Gas In Water"} else {N2O_samples1}
+
+
 
 ```
 
@@ -1778,8 +1804,13 @@ N2O_samples1
 
 cat("Merge Samples with Metadata")
 
+Samples1 <- Samples %>% 
+  mutate(CH4_Conc_ppm = ifelse(Sample_ID %ilike% "x3", CH4_Conc_ppm*3, CH4_Conc_ppm)) %>%
+           mutate(CO2_Conc_ppm = ifelse(Sample_ID %ilike% "x3", CO2_Conc_ppm*3, CO2_Conc_ppm))%>%
+           mutate(N2O_Conc_ppm = NA)
+
 #check to see if all samples are present in the metadata
-all_present <- all(Clean_Metadata$Sample_Name %in% Samples$Sample_ID)
+all_present <- all(Clean_Metadata$Sample_Name %in% Samples1$Sample_ID)
 
 if (all_present) {
   message("All sample IDs are present in data")
@@ -1787,14 +1818,13 @@ if (all_present) {
   message("Some sample IDs are missing from data.")
   
   # Optional: Which ones are missing?
-  missing_ids <- setdiff(Clean_Metadata$Sample_Name, Samples$Sample_ID)
+  missing_ids <- setdiff(Clean_Metadata$Sample_Name, Samples1$Sample_ID)
   print(missing_ids)
 }
 
-
-
 #merge metadata with sample run data
-merged_data <- Clean_Metadata %>% rename(Sample_ID = Sample_Name) %>% left_join(Samples, by = join_by(Sample_ID))
+merged_data <- Clean_Metadata %>% select(!Sample_ID) %>% rename(Sample_ID = Sample_Name) %>%
+  left_join(Samples1, by = join_by(Sample_ID))
 
 #might want to include a flag or something to see that all the samples are included?
 
@@ -2174,7 +2204,6 @@ viz_N2O_plot_2 <- ggplot(data = N2O_forplot_1, aes(x = N2O_Conc_ppm, y = as.nume
 
 viz_N2O_plot_2
 ```
-
 
 
 ##Export Data
