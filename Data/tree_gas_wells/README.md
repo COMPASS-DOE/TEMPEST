@@ -56,5 +56,7 @@ Samples were collected using a needle and syringe, stored in N2 flushed exetaine
 
 “COMPASS_TEMPEST_TGW_Metadata.csv” – Corresponding metadata for the data file
 
+"TEMPEST_TGW_Sample_Locations.csv" - Trees with sampling pipes installed and locations of those trees within each plot 
+
 
 **Data contacts:** Nick Ward (nicholas.ward@pnnl.gov)
