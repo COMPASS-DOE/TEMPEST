@@ -1,0 +1,108 @@
+---
+title: "COMPASS_TEMPEST_TGW_SGW_AM_PM"
+author: "Zoe Read"
+date: "`r Sys.Date()`"
+output: 
+  pdf_document:
+    toc: true
+    number_sections: true
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+library(ggplot2)
+library(ggpubr)
+library(dplyr)
+library(plyr)
+library(tidyverse)
+library(tidyr)
+library(kableExtra)
+library(magick)
+library(gt)
+
+```
+
+## Read in TGW Data
+```{r, include=FALSE}
+
+##Collated data
+TGW_dat <- read.csv("../tree_gas_wells/COMPASS_TEMPEST_TGW_AllData.csv")
+
+TGW_time_data <- TGW_dat %>% 
+  filter(str_detect(Event_Stamp, "AM|PM")) %>% 
+  mutate(TOD = stringr::str_extract(Event_Stamp, 'AM|PM'), 
+         Date = ymd(paste(Year, Month, Day, sep = "-"))) %>% 
+  mutate(CH4_ppm = as.numeric(CH4_ppm))  %>% 
+  mutate(CO2_ppm = as.numeric(CO2_ppm))
+
+```
+
+## Plot TGW AM vs PM
+```{r, echo=FALSE, warning=FALSE, message = FALSE, fig.width=10, fig.height=15, dpi = 300}
+boxplot_CO2_TGW <- ggplot(TGW_time_data, aes(x = as.factor(Date), y = CO2_ppm, fill = TOD, na.rm = TRUE)) +
+  geom_boxplot(position = position_dodge(width = 0.8), na.rm = TRUE) +
+  stat_compare_means(aes(group = TOD), method = "t.test", label = "p.format", size = 3) +
+  facet_wrap(~ Plot, scales = "free", ncol = 1) +
+  labs(y = "CO2 (ppm)", x = "Collection Date", fill = "Time of Day", title = "Tree Gas CO2 from Event Dates") + 
+  theme(axis.text.x = element_text(angle = 45, vjust = 1, hjust = 1))
+  
+boxplot_CO2_TGW
+```
+
+\newpage
+
+```{r, echo=FALSE, warning=FALSE, message = FALSE, fig.width=10, fig.height=15, dpi = 300}
+boxplot_CH4_TGW <- ggplot(TGW_time_data, aes(x = as.factor(Date), y = CH4_ppm, fill = TOD, na.rm = TRUE)) +
+  geom_boxplot(position = position_dodge(width = 0.8), na.rm = TRUE) +
+  stat_compare_means(aes(group = TOD), method = "t.test", label = "p.format", size = 3) +
+  facet_wrap(~ Plot, scales = "free", ncol = 1) +
+  labs(y = "CH4 (ppb)", x = "Collection Date", fill = "Time of Day", title = "Tree Gas CH4 from Event Dates") + 
+  theme(axis.text.x = element_text(angle = 45, vjust = 1, hjust = 1))
+  
+boxplot_CH4_TGW
+
+```
+
+## Read in SGW Data
+```{r, include=FALSE}
+
+##Collated data
+SGW_dat <- read.csv("../gas_wells/COMPASS_TEMPEST_SGAS_AllData.csv")
+
+SGW_time_data <- SGW_dat %>% 
+  filter(str_detect(Event_Stamp, "AM|PM")) %>% 
+  mutate(TOD = stringr::str_extract(Event_Stamp, 'AM|PM'), 
+         Date = ymd(paste(Year, Month, Day, sep = "-"))) %>% 
+  mutate(CH4_ppm = as.numeric(CH4_ppm))  %>% 
+  mutate(CO2_ppm = as.numeric(CO2_ppm))
+
+```
+
+## Plot SGW AM vs PM
+```{r, echo=FALSE, warning=FALSE, message = FALSE, fig.width=10, fig.height=15, dpi = 300}
+boxplot_CO2_SGW <- ggplot(SGW_time_data, aes(x = as.factor(Date), y = CO2_ppm, fill = TOD, na.rm = TRUE)) +
+  geom_boxplot(position = position_dodge(width = 0.8), na.rm = TRUE) +
+  stat_compare_means(aes(group = TOD), method = "t.test", label = "p.format", size = 3) +
+  facet_wrap(~ Plot, scales = "free", ncol = 1) +
+  labs(y = "CO2 (ppm)", x = "Collection Date", fill = "Time of Day", title = "Soil Gas CO2 from Event Dates") + 
+  theme(axis.text.x = element_text(angle = 45, vjust = 1, hjust = 1))
+  
+boxplot_CO2_SGW
+```
+
+\newpage
+
+```{r, echo=FALSE, warning=FALSE, message = FALSE, fig.width=10, fig.height=15, dpi = 300}
+boxplot_CH4_SGW <- ggplot(SGW_time_data, aes(x = as.factor(Date), y = CH4_ppm, fill = TOD, na.rm = TRUE)) +
+  geom_boxplot(position = position_dodge(width = 0.8), na.rm = TRUE) +
+  stat_compare_means(aes(group = TOD), method = "t.test", label = "p.format", size = 3) +
+  facet_wrap(~ Plot, scales = "free", ncol = 1) +
+  labs(y = "CH4 (ppm)", x = "Collection Date", fill = "Time of Day", title = "Soil Gas CH4 from Event Dates") + 
+  theme(axis.text.x = element_text(angle = 45, vjust = 1, hjust = 1))
+  
+boxplot_CH4_SGW
+
+```
